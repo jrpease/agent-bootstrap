@@ -30,7 +30,8 @@
       "type": "http",
       "url": "https://mcp.app.carta.com/mcp",
       "accounts": [
-        "personal"
+        "personal",
+        "default"
       ]
     },
     "linear-server": {
