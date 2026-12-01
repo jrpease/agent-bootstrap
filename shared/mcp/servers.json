@@ -26,6 +26,13 @@
       "type": "http",
       "url": "https://api.mobbin.com/mcp"
     },
+    "carta": {
+      "type": "http",
+      "url": "https://mcp.app.carta.com/mcp",
+      "accounts": [
+        "personal"
+      ]
+    },
     "linear-server": {
       "type": "http",
       "url": "https://mcp.linear.app/mcp"
