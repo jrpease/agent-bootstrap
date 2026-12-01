@@ -17,6 +17,7 @@ export function parse(argv) {
       cutout:    { type: 'boolean', default: false },
       'dry-run': { type: 'boolean', default: false },
       version:   { type: 'boolean', default: false },
+      json:      { type: 'boolean', default: false },
     },
   })
   const [command, prompt] = positionals
@@ -35,5 +36,6 @@ export function parse(argv) {
     cutout: values.cutout,
     dryRun: values['dry-run'],
     version: values.version,
+    json: values.json,
   }
 }

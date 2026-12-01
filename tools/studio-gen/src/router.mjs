@@ -1,8 +1,26 @@
-// Dated champion table (July 2026). This object is the swap point when refreshing
-// against the live leaderboards (artificialanalysis.ai/video, /image, llm-stats.com).
-// Capability axes → champion:
-//   text-in-image / char-consistency → gpt-image ; photoreal-hero → nano-banana
-//   image-to-video / top-fidelity → seedance ; dialogue/human → veo ; budget-draft → kling
+// Dated champion table: which wired route wins each capability axis. This object is the
+// swap point when refreshing against the live leaderboards. `studio-gen models` prints it,
+// and the video-production skill reads it from `models --json`. The CLI's own default
+// (DEFAULT_MODEL in resolve.mjs) deliberately does not follow it.
+export const CHAMPIONS = {
+  date: '2026-11-30',
+  source: 'artificialanalysis.ai/video/leaderboard (text-to-video, image-to-video), '
+    + '/image/leaderboard/text-to-image; text-in-image, char-consistency, dialogue-human '
+    + 'and budget-draft kept from 2026-07 (no leaderboard measures them)',
+  // Ranks on 2026-11-30 — text-to-video: Seedance 2.0 #14, Veo 3.1 #30; image-to-video:
+  // Seedance 2.0 #5, Veo 3.1 #31; text-to-image: GPT Image 2 #6, Nano Banana Pro #19.
+  // Kling v3 Standard is on neither video board (only Kling 3.0 Pro), so it keeps budget-draft.
+  axes: {
+    'text-in-image': 'gpt-image',
+    'char-consistency': 'gpt-image',
+    'photoreal-hero': 'gpt-image',
+    'image-to-video': 'seedance',
+    'top-fidelity': 'seedance',
+    'dialogue-human': 'veo',
+    'budget-draft': 'kling',
+  },
+}
+
 // Note: the native-audio axis (Omni Flash) is not wired — it is not a long-running
 // generateVideos model, so the current geminiVideo adapter can't drive it. Follow-up.
 // `magnific` is the same model via the Magnific API: an account with a magnific
@@ -38,4 +56,25 @@ export function route(model) {
     throw new Error(`Unknown --model "${model}". Known: ${Object.keys(ROUTES).join(', ')}`)
   }
   return r
+}
+
+// The axes a route champions, derived from CHAMPIONS so the two can never disagree.
+export function bestFor(name) {
+  return Object.entries(CHAMPIONS.axes).filter(([, r]) => r === name).map(([axis]) => axis)
+}
+
+// What `studio-gen models --json` prints: every route, what it accepts, and what it's best at.
+// Every video route takes --from/--to (veo on its one model), so `frames` is true for all of them.
+export function models() {
+  return {
+    date: CHAMPIONS.date,
+    source: CHAMPIONS.source,
+    routes: Object.entries(ROUTES).map(([name, r]) => ({
+      name,
+      kind: r.kind,
+      provider: r.provider,
+      ...(r.kind === 'video' ? { seconds: r.seconds, ratios: r.ratios, frames: true } : {}),
+      bestFor: bestFor(name),
+    })),
+  }
 }

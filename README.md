@@ -77,6 +77,7 @@ would ship as literal text.
 | `git` | git identity, GitHub auth, optional SSH key |
 | `studio-gen` | The image/video CLI, plus ffmpeg |
 | `blender` | Install the official Blender MCP server (pinned) and its Blender add-on |
+| `video` | The video-production toolchain: `ffmpeg-full`, Auto-Editor, parakeet-mlx, ffmpeg-normalize |
 | `secrets` | Scaffold `~/.zshrc.local` and wire it into `~/.zshrc` |
 | `mcp` | Register local MCP servers in every account |
 | `verify` | Health-check summary |
@@ -140,7 +141,9 @@ per-account machinery in `studio-gen` will feel like ceremony.
 **`studio-gen` resolves API keys through LastPass.** It checks, in order: an
 account-specific env var, that account's vault item, the shared env var, then a
 shared vault item. `export GEMINI_API_KEY=...` is enough to use it with no vault
-at all — LastPass is a rung on the ladder, not a requirement.
+at all — LastPass is a rung on the ladder, not a requirement. `studio-gen models`
+(`--json` for data) lists each route, what it accepts, and which capability it
+currently leads on, from a dated champion table; it needs no key.
 
 **The marketplaces in `claude/settings.json` are mine.** `throughline` and
 `brainforge` are public and will install fine, but they're my tools and you
