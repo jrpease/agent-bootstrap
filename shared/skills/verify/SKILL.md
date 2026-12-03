@@ -21,6 +21,7 @@ cannot fail for this change.
 | Linted repo | lint (changed files) |
 | Covered code | targeted tests, then broader when the blast radius warrants |
 | Built artifact | build; confirm no new warnings |
+| Repo with a `check` script | `check`, before any PR: it is what CI runs |
 | **UI** | the browser loop below — mandatory, not optional |
 
 Discover commands from the repo (package.json scripts, Makefile, CI config,

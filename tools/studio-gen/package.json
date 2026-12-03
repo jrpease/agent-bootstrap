@@ -4,11 +4,12 @@
   "type": "module",
   "engines": { "node": ">=20" },
   "bin": { "studio-gen": "bin/studio-gen" },
-  "scripts": { "test": "node --test" },
+  "scripts": { "test": "node --test", "check": "oxlint --deny-warnings && node --test" },
   "dependencies": {
     "@google/genai": "^1.0.0",
     "@fal-ai/client": "^1.0.0",
     "openai": "^4.0.0",
     "sharp": "^0.33.0"
-  }
+  },
+  "devDependencies": { "oxlint": "1.96.0" }
 }

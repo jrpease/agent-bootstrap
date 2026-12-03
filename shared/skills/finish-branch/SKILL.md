@@ -44,6 +44,10 @@ question and do that.
 Do exactly the chosen option. Afterwards, report: branch, what landed where,
 PR URL if one exists, and what was deleted or kept.
 
+When the outcome was a PR and the repo has a `package.json` but no
+`.github/workflows/`, add one line: "This repo has no CI; `setup-ci` would add
+it." A suggestion only. It never holds up the PR.
+
 ## Boundaries
 
 - Never force-push, never rewrite published history, never `-D` a branch.

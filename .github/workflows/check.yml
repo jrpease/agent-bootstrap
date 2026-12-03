@@ -1,0 +1,79 @@
+# The shared merge gate. Installs a package's dependencies and runs its `check` script,
+# nothing else: what passes locally is what passes here.
+#   Called by other repos as jrpease/agent-bootstrap/.github/workflows/check.yml@main
+#   (public-export publishes this file there), and by tests.yml in this repo.
+# Every repo that calls it gets a change here on its next run, so it must never gain
+# secrets or write access.
+name: check
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        type: string
+        default: '24'
+      working-directory:
+        description: The folder whose package.json has the check script
+        type: string
+        default: .
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find the check script and package manager
+        id: detect
+        env:
+          DIR: ${{ inputs.working-directory }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [ -f package.json ] || fail "No package.json in $DIR."
+          jq -e '.scripts.check' package.json >/dev/null || fail "No \"check\" script in $DIR/package.json."
+          for f in yarn.lock bun.lock bun.lockb; do
+            [ ! -f "$f" ] || fail "$f found: only pnpm and npm are supported."
+          done
+          if [ -f pnpm-lock.yaml ]; then pm=pnpm lock=pnpm-lock.yaml
+          elif [ -f package-lock.json ]; then pm=npm lock=package-lock.json
+          else pm=none lock=
+          fi
+          if [ "$pm" = pnpm ]; then
+            jq -e '.packageManager // "" | startswith("pnpm@")' package.json >/dev/null ||
+              fail "$DIR/package.json needs a packageManager field, like \"pnpm@11.9.0\"."
+          fi
+          if [ "$pm" = none ]; then
+            jq -e '(.dependencies // {}) + (.devDependencies // {}) | length == 0' package.json >/dev/null ||
+              fail "$DIR has dependencies but no lockfile next to its package.json. Commit one, or run from the workspace root."
+          fi
+          echo "pm=$pm" >> "$GITHUB_OUTPUT"
+          echo "lock=$lock" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+        if: steps.detect.outputs.pm == 'pnpm'
+        with:
+          package_json_file: ${{ inputs.working-directory }}/package.json
+      - uses: actions/setup-node@v4
+        if: steps.detect.outputs.pm != 'none'
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: ${{ steps.detect.outputs.pm }}
+          cache-dependency-path: ${{ inputs.working-directory }}/${{ steps.detect.outputs.lock }}
+      - uses: actions/setup-node@v4
+        if: steps.detect.outputs.pm == 'none'
+        with:
+          node-version: ${{ inputs.node-version }}
+      - name: Install
+        if: steps.detect.outputs.pm != 'none'
+        env:
+          PM: ${{ steps.detect.outputs.pm }}
+        run: if [ "$PM" = pnpm ]; then pnpm install --frozen-lockfile; else npm ci; fi
+      - name: Check
+        env:
+          PM: ${{ steps.detect.outputs.pm }}
+        run: if [ "$PM" = pnpm ]; then pnpm run check; else npm run check; fi

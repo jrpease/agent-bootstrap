@@ -1,0 +1,15 @@
+# Runs this package's `check` script through the shared workflow.
+# No path filters: a required check that gets skipped leaves the PR waiting forever.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: jrpease/agent-bootstrap/.github/workflows/check.yml@main
