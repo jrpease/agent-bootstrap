@@ -21,13 +21,18 @@ while IFS= read -r -u 4 dir; do
   # add-json as one argument and are never printed.
   managed="" declined="" planned=0
   while IFS=$'\t' read -r -u 3 action name payload; do
+    # name@/path means a server local to that project folder (servers.json
+    # `projects`); a bare name is user scope. `claude mcp` picks the project
+    # from the working directory, so local-scope calls run from inside it.
+    server="${name%%@*}" where="" scope=user
+    [[ "$name" == *@* ]] && { where="${name#*@}"; scope=local; }
     case "$action" in
       ok)      skip "mcp $name present and current" ;;
       skip)    skip "mcp $name: $payload" ;;
       add|replace)
-        [[ "$action" == replace ]] && { CLAUDE_CONFIG_DIR="$dir" claude mcp remove --scope user "$name" \
+        [[ "$action" == replace ]] && { (cd "${where:-.}" && CLAUDE_CONFIG_DIR="$dir" claude mcp remove --scope "$scope" "$server") \
                                          </dev/null >/dev/null 2>&1 || true; }
-        if CLAUDE_CONFIG_DIR="$dir" claude mcp add-json --scope user "$name" "$payload" </dev/null >/dev/null; then
+        if (cd "${where:-.}" && CLAUDE_CONFIG_DIR="$dir" claude mcp add-json --scope "$scope" "$server" "$payload") </dev/null >/dev/null; then
           if [[ "$action" == add ]]; then ok "added $name"; else ok "updated $name (it differed from servers.json)"; fi
         elif [[ "$action" == replace ]]; then
           warn "removed $name from $name_label to update it, but could not re-register it; the next run retries"
@@ -35,8 +40,8 @@ while IFS= read -r -u 4 dir; do
           warn "could not register $name in $name_label"
         fi ;;
       prune)
-        if confirm "remove mcp $name from $name_label? (gone from servers.json)"; then
-          if CLAUDE_CONFIG_DIR="$dir" claude mcp remove --scope user "$name" </dev/null >/dev/null; then ok "removed $name"
+        if confirm "remove mcp $name from $name_label? (servers.json no longer registers it there)"; then
+          if (cd "${where:-.}" && CLAUDE_CONFIG_DIR="$dir" claude mcp remove --scope "$scope" "$server") </dev/null >/dev/null; then ok "removed $name"
           else warn "could not remove $name from $name_label"; declined="$declined $name"; fi
         else
           declined="$declined $name"   # still ours: ask again next run

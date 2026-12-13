@@ -7,6 +7,9 @@
     "Claude registration: lib/60-mcp.sh. Codex: tools/codex-config-merge.py.",
     "shopify-dev-mcp below is scoped to the \"work\" account, which shows the",
     "`accounts` key in use \u2014 rename or drop it to match your own accounts.",
+    "`projects` (optional, Claude only): folders to register the server in at",
+    "local scope, so it loads only there. An empty list loads it nowhere: add a",
+    "folder and re-run `./setup.sh mcp` to turn it on. Codex still gets it globally.",
     "`requires_app` (optional): an app bundle path. Both registration paths skip",
     "the server on a device where that path doesn't exist.",
     "`disabled_tools` (optional, Codex only): tool names hidden from Codex. Claude",
@@ -32,11 +35,15 @@
       "accounts": [
         "personal",
         "default"
-      ]
+      ],
+      "projects": []
     },
     "linear-server": {
       "type": "http",
-      "url": "https://mcp.linear.app/mcp"
+      "url": "https://mcp.linear.app/mcp",
+      "projects": [
+        "~/Dev/example-frontend"
+      ]
     },
     "shopify-dev-mcp": {
       "type": "stdio",
@@ -88,7 +95,8 @@
       "type": "stdio",
       "command": "blender-mcp",
       "args": [],
-      "requires_app": "/Applications/Blender.app"
+      "requires_app": "/Applications/Blender.app",
+      "projects": []
     },
     "magicui": {
       "type": "stdio",

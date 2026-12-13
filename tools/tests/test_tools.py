@@ -146,6 +146,34 @@ class McpPlan(Temp):
         self.assertFalse([a for a in p if a[0] == "prune"])
 
 
+    def test_project_server_is_local_to_its_folders(self):
+        proj = os.path.join(self.dir, "proj")
+        os.makedirs(proj)
+        servers = {"mcpServers": {"web": {"type": "http", "url": "https://a.example/mcp",
+                                          "projects": [proj, os.path.join(self.dir, "gone")]},
+                                  "off": {"type": "http", "url": "https://o.example", "projects": []}}}
+        p = self.plan(servers=servers, registered={"web": {"type": "http", "url": "https://a.example/mcp"},
+                                                   "off": {"type": "http", "url": "https://o.example"}},
+                      managed=["web", "off"])
+        self.assertIn(("add", f"web@{proj}"), p)
+        self.assertIn(("skip", f"web@{os.path.join(self.dir, 'gone')}"), p)
+        # the old user-scope registrations are pruned, since they're ours
+        self.assertIn(("prune", "web"), p)
+        self.assertIn(("prune", "off"), p)
+
+    def test_project_server_already_local_is_ok_and_prunable(self):
+        proj = os.path.join(self.dir, "proj")
+        os.makedirs(proj)
+        acct_dir = os.path.join(self.dir, "acct")
+        os.makedirs(acct_dir, exist_ok=True)
+        self.write("acct/.claude.json", {"projects": {proj: {"mcpServers": {
+            "web": {"type": "http", "url": "https://a.example/mcp"}}}}})
+        servers = {"mcpServers": {"web": {"type": "http", "url": "https://a.example/mcp", "projects": [proj]}}}
+        self.assertIn(("ok", f"web@{proj}"), self.plan(servers=servers))
+        servers["mcpServers"]["web"]["projects"] = []
+        self.assertIn(("prune", f"web@{proj}"), self.plan(servers=servers, managed=[f"web@{proj}"]))
+
+
 class PinCheck(Temp):
     def test_unpinned_sources_are_drift(self):
         root = self.dir

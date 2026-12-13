@@ -24,7 +24,7 @@
   },
   "enabledPlugins": {
     "figma@claude-plugins-official": true,
-    "vercel@claude-plugins-official": true,
+    "vercel@claude-plugins-official": false,
     "frontend-design@claude-plugins-official": false,
     "shopify-ai-toolkit@claude-plugins-official": false,
     "throughline@throughline-marketplace": true,

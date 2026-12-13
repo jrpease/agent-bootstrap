@@ -10,6 +10,11 @@ Prints one tab-separated line per action:
   skip     <name> <reason>      not for this account or device, or its secret can't be read
   prune    <name>               registered by this step earlier, now gone from servers.json
 
+A server with a `projects` list is registered at local scope in each of those
+folders instead of at user scope, so it loads only there; an empty list loads it
+nowhere. Its <name> is then printed as name@/abs/project/path, which is also how
+it's remembered for pruning.
+
 Registration used to be add-only: a server already present was never touched, so a
 rotated key, a changed URL or command, or a server removed from servers.json never
 reached the accounts. Now each registered entry is compared with what
@@ -55,9 +60,18 @@ def same(have, want):
 
 
 try:
-    registered = json.load(open(os.path.join(acct_dir, ".claude.json"))).get("mcpServers", {})
+    config = json.load(open(os.path.join(acct_dir, ".claude.json")))
 except (OSError, ValueError):
-    registered = {}
+    config = {}
+
+
+def registered_at(project):
+    """The servers registered at user scope (project None) or local to a folder."""
+    if project is None:
+        return config.get("mcpServers", {})
+    return config.get("projects", {}).get(project, {}).get("mcpServers", {})
+
+
 try:
     managed = set(open(STATE).read().split())
 except OSError:
@@ -72,24 +86,35 @@ for name, c in json.load(open(servers_json)).get("mcpServers", {}).items():
     if c.get("accounts") and acct not in c["accounts"]:
         print(f"skip\t{name}\tnot scoped to {acct}")
         continue
-    ours.append(name)
     app = c.get("requires_app")
-    if app and not os.path.exists(app):
-        print(f"skip\t{name}\t{app} not installed on this device")
-        continue
-    spec, why = desired(c)
-    if spec is None:
-        print(f"skip\t{name}\t{why}" + (" (left as registered)" if name in registered else ""))
-    elif name not in registered:
-        print(f"add\t{name}\t{json.dumps(spec)}")
-    elif not same(registered[name], spec):
-        print(f"replace\t{name}\t{json.dumps(spec)}")
+    if "projects" in c:
+        targets = [os.path.abspath(os.path.expanduser(p)) for p in c["projects"]]
     else:
-        print(f"ok\t{name}")
+        targets = [None]
+    for project in targets:
+        key = name if project is None else f"{name}@{project}"
+        ours.append(key)
+        registered = registered_at(project)
+        if app and not os.path.exists(app):
+            print(f"skip\t{key}\t{app} not installed on this device")
+            continue
+        if project is not None and not os.path.isdir(project):
+            print(f"skip\t{key}\tno such folder on this device")
+            continue
+        spec, why = desired(c)
+        if spec is None:
+            print(f"skip\t{key}\t{why}" + (" (left as registered)" if name in registered else ""))
+        elif name not in registered:
+            print(f"add\t{key}\t{json.dumps(spec)}")
+        elif not same(registered[name], spec):
+            print(f"replace\t{key}\t{json.dumps(spec)}")
+        else:
+            print(f"ok\t{key}")
 
-for name in sorted((managed or set()) - set(ours)):
-    if name in registered:
-        print(f"prune\t{name}")
+for key in sorted((managed or set()) - set(ours)):
+    name, _, project = key.partition("@")
+    if name in registered_at(project or None):
+        print(f"prune\t{key}")
 
 # The names to remember as this step's own, for the next run's prune.
 print("managed\t" + " ".join(ours))
