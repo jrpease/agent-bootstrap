@@ -18,6 +18,7 @@
     ]
   },
   "model": "opus",
+  "cleanupPeriodDays": 180,
   "statusLine": {
     "type": "command",
     "command": "bash \"$(dirname \"$(readlink \"$CLAUDE_CONFIG_DIR/CLAUDE.md\" || readlink \"$HOME/.claude/CLAUDE.md\")\")/statusline-command.sh\""
